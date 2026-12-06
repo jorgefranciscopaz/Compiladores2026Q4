@@ -40,6 +40,16 @@ void AstPrinter::visitCallExpr(const CallExpr& n) {
     for (const auto& arg : n.args) child(arg.get());
 }
 
+void AstPrinter::visitAssign(const Assign& n) {
+    pad(); out_ << "Assign(" << n.name << ")\n";
+    child(n.value.get());
+}
+
+void AstPrinter::visitProgram(const Program& n) {
+    pad(); out_ << "Program\n";
+    for (const auto& s : n.stmts) child(s.get());
+}
+
 void printAST(const Node& node, std::ostream& out, int indent) {
     AstPrinter printer(out, indent);
     printer.visit(node);

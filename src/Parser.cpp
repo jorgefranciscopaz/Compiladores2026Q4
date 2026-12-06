@@ -1,39 +1,39 @@
 #include "Parser.hpp"
-#include "Visitor.hpp"
-#include <iostream>
 
 Parser::Parser(Lexer &lex) : lexer(lex), token(TokenId::Unknown, "")
 {
 }
 
-void Parser::parse()
+ProgramPtr Parser::parse()
 {
     nextToken();
-    program();
+    ProgramPtr root = program();
     expect(TokenId::EndOfFile, "Expected end of input but found " + describe(token));
+    return root;
 }
 
 // program → assign+
-void Parser::program()
+ProgramPtr Parser::program()
 {
-    assign();
+    SourceLoc start = locOf(token);
+    std::vector<StmtPtr> stmts;
+    stmts.push_back(assign());
     while (token.tokenId == TokenId::Ident)
     {
-        assign();
+        stmts.push_back(assign());
     }
+    return std::make_unique<Program>(std::move(stmts), start);
 }
 
 // assign → IDENT "=" expr ";"
-void Parser::assign()
+StmtPtr Parser::assign()
 {
     Token target = token;
     expect(TokenId::Ident, "Expected identifier but found " + describe(token));
     expect(TokenId::OpEqual, "Expected '=' but found " + describe(token));
     ExprPtr value = expr();
     expect(TokenId::Semicolon, "Expected ';' but found " + describe(token));
-
-    std::cout << target.text << " =\n";
-    printAST(*value, std::cout, 1);
+    return std::make_unique<Assign>(target.text, std::move(value), locOf(target));
 }
 
 // expr → term ("+" term)*

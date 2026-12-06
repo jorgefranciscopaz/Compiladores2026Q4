@@ -17,6 +17,7 @@ src/Node.hpp
 src/Node.cpp
 src/Visitor.hpp
 src/Visitor.cpp
+src/Dump.cpp
 )
 
 if(MSVC)

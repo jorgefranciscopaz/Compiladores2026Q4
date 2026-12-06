@@ -21,12 +21,12 @@ class Parser {
 public:
     Parser(Lexer& lexer);
 
-    // Parses the whole input. Throws ParseError if the input is invalid.
-    void parse();
+    // Parses the whole input and returns the AST. Throws ParseError if the input is invalid.
+    ProgramPtr parse();
 
 private:
-    void program();
-    void assign();
+    ProgramPtr program();
+    StmtPtr assign();
     ExprPtr expr();
     ExprPtr term();
     ExprPtr factor();

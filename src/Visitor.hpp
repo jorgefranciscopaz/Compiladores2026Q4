@@ -27,6 +27,10 @@ public:
             return visitBinaryExpr(n.as<BinaryExpr>());
         case NodeKind::CallExpr:
             return visitCallExpr(n.as<CallExpr>());
+        case NodeKind::Assign:
+            return visitAssign(n.as<Assign>());
+        case NodeKind::Program:
+            return visitProgram(n.as<Program>());
         }
         throw std::logic_error("unknown node kind");
     }
@@ -38,6 +42,8 @@ public:
     virtual R visitUnaryExpr(const UnaryExpr &) = 0;
     virtual R visitBinaryExpr(const BinaryExpr &) = 0;
     virtual R visitCallExpr(const CallExpr &) = 0;
+    virtual R visitAssign(const Assign &) = 0;
+    virtual R visitProgram(const Program &) = 0;
 };
 
 // ---------- Visitor concreto: imprime el árbol (R = void) ----------
@@ -52,6 +58,8 @@ public:
     void visitUnaryExpr(const UnaryExpr &n) override;
     void visitBinaryExpr(const BinaryExpr &n) override;
     void visitCallExpr(const CallExpr &n) override;
+    void visitAssign(const Assign &n) override;
+    void visitProgram(const Program &n) override;
 
 private:
     std::ostream &out_;
@@ -75,6 +83,14 @@ public:
         for (const auto &a : e.args)
             if (a)
                 n += visit(*a);
+        return n;
+    }
+    int visitAssign(const Assign &s) override { return 1 + visit(*s.value); }
+    int visitProgram(const Program &p) override
+    {
+        int n = 1;
+        for (const auto &s : p.stmts)
+            n += visit(*s);
         return n;
     }
 };

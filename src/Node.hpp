@@ -20,7 +20,9 @@ enum class NodeKind
     IdentExpr,
     UnaryExpr,
     BinaryExpr,
-    CallExpr
+    CallExpr,
+    Assign,
+    Program
 };
 
 enum class UnaryOpKind
@@ -61,6 +63,9 @@ public:
     template <class T>
     const T &as() const { return static_cast<const T &>(*this); }
 
+    // Método virtual: cada nodo sabe imprimirse a sí mismo (implementado en Dump.cpp)
+    virtual void dump(std::ostream &out, int indent = 0) const = 0;
+
 protected:
     Node(NodeKind k, SourceLoc l) : kind_(k), loc_(l) {} // protegido → no se instancia directo
 private:
@@ -83,6 +88,7 @@ public:
     static constexpr NodeKind Kind = NodeKind::IntLiteral;
     IntLiteral(int v, SourceLoc l) : Expr(Kind, l), value(v) {}
     int value;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
 
 class BoolLiteral final : public Expr
@@ -91,6 +97,7 @@ public:
     static constexpr NodeKind Kind = NodeKind::BoolLiteral;
     BoolLiteral(bool v, SourceLoc l) : Expr(Kind, l), value(v) {}
     bool value;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
 
 class IdentExpr final : public Expr
@@ -99,6 +106,7 @@ public:
     static constexpr NodeKind Kind = NodeKind::IdentExpr;
     IdentExpr(std::string n, SourceLoc l) : Expr(Kind, l), name(std::move(n)) {}
     std::string name;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
 
 class UnaryExpr final : public Expr
@@ -108,6 +116,7 @@ public:
     UnaryExpr(UnaryOpKind o, ExprPtr e, SourceLoc l) : Expr(Kind, l), op(o), operand(std::move(e)) {}
     UnaryOpKind op;
     ExprPtr operand;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
 
 class BinaryExpr final : public Expr
@@ -118,6 +127,7 @@ public:
     BinaryOpKind op;
     ExprPtr left;
     ExprPtr right;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
 
 class CallExpr final : public Expr
@@ -127,7 +137,40 @@ public:
     CallExpr(ExprPtr c, std::vector<ExprPtr> a, SourceLoc l) : Expr(Kind, l), callee(std::move(c)), args(std::move(a)) {}
     ExprPtr callee;
     std::vector<ExprPtr> args;
+    void dump(std::ostream &out, int indent = 0) const override;
 };
+
+// Es abstracto: sentencias
+class Stmt : public Node
+{
+protected:
+    using Node::Node;
+};
+
+using StmtPtr = std::unique_ptr<Stmt>;
+
+// IDENT "=" expr ";"
+class Assign final : public Stmt
+{
+public:
+    static constexpr NodeKind Kind = NodeKind::Assign;
+    Assign(std::string n, ExprPtr v, SourceLoc l) : Stmt(Kind, l), name(std::move(n)), value(std::move(v)) {}
+    std::string name;
+    ExprPtr value;
+    void dump(std::ostream &out, int indent = 0) const override;
+};
+
+// Raíz del AST: lista de sentencias
+class Program final : public Node
+{
+public:
+    static constexpr NodeKind Kind = NodeKind::Program;
+    Program(std::vector<StmtPtr> s, SourceLoc l) : Node(Kind, l), stmts(std::move(s)) {}
+    std::vector<StmtPtr> stmts;
+    void dump(std::ostream &out, int indent = 0) const override;
+};
+
+using ProgramPtr = std::unique_ptr<Program>;
 
 const char *toString(UnaryOpKind op);
 const char *toString(BinaryOpKind op);
