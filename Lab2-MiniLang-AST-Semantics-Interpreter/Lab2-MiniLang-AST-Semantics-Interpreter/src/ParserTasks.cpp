@@ -3,16 +3,31 @@
 
 namespace minilang {
 
+//ifStmt      → "if" "(" expr ")" block [ "else" ( ifStmt | block ) ]
 StmtPtr Parser::ifStmt() {
-    // TODO A2: parse the complete if production, preserving the optional else child.
-    unfinished(tok_.loc, "A2");
+    SourceLocation loc = expect(Tok::KwIf, "'if'").loc;
+    expect(Tok::LParen, "'('");
+    ExprPtr cond = expr();
+    expect(Tok::RParen, "')'");
+    auto thenBlock = block();
+    StmtPtr elseBranch = nullptr;
+    if (accept(Tok::KwElse)) {
+        if (tok_.kind == Tok::KwIf) elseBranch = ifStmt();
+        else elseBranch = block();
+    }
+    return std::make_unique<If>(loc, std::move(cond), std::move(thenBlock), std::move(elseBranch));
 }
 
+//additive    → term ( ( "+" | "-" ) term )*
 ExprPtr Parser::additive() {
-    // TODO A1: extend this production for both operators; keep the term-only case.
-    auto lhs = term();
-    if (tok_.kind == Tok::Plus || tok_.kind == Tok::Minus)
-        unfinished(tok_.loc, "A1");
+    SourceLocation loc = tok_.loc;
+    ExprPtr lhs = term();
+    while (tok_.kind == Tok::Plus || tok_.kind == Tok::Minus){
+        BinaryOp op = tok_.kind == Tok::Plus ? BinaryOp::Add : BinaryOp::Sub;
+        next();
+        ExprPtr rhs = term();
+        lhs = std::make_unique<BinaryExpr>(loc, op, std::move(lhs), std::move(rhs));
+    }
     return lhs;
 }
 
