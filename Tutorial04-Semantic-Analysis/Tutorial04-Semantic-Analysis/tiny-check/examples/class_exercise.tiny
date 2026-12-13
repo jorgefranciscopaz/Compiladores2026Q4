@@ -1,0 +1,9 @@
+// The in-class exercise (slide 37), rewritten in Tiny.
+// Find every semantic error before you run tiny-check.
+var n = 5;
+var ok = n + 1 > 2;
+ok = n + 1;
+if (n) { print n; }
+var r = ok ? n : ok;
+print missing;
+break;

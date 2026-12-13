@@ -1,0 +1,8 @@
+// Reads inside a loop condition, a ?: and an assignment.
+var n = 3;
+var big = false;
+while (n > 0) {
+    big = n > 1 ? true : big;
+    n = n - 1;
+}
+print big;

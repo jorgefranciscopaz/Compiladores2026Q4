@@ -1,0 +1,2 @@
+redeclare.tiny:2:5: error: 'x' was already declared at 1:5
+redeclare.tiny:3:1: error: cannot assign 'bool' to 'x' of type 'int'

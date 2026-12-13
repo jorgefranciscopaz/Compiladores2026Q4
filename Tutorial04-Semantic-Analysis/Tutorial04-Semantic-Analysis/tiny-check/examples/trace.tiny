@@ -1,0 +1,4 @@
+// The expression of slide 11: (y + x) * 3, with y and x declared first.
+var y = 2;
+var x = 4;
+print (y + x) * 3;

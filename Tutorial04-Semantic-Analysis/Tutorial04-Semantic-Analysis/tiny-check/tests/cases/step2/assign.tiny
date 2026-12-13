@@ -1,0 +1,5 @@
+var n = 1;
+var ok = true;
+n = ok;
+ok = n < 2;
+n = 1 + true;

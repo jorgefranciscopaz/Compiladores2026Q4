@@ -1,0 +1,2 @@
+assign.tiny:3:1: error: cannot assign 'bool' to 'n' of type 'int'
+assign.tiny:5:5: error: operator '+' requires 'int' operands, got 'int' and 'bool'

@@ -1,0 +1,5 @@
+var y = 2;
+var x = 4;
+var total = (y + x) * 3;
+var big = total > 10;
+print big;

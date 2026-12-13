@@ -1,0 +1,1 @@
+cond_error_type.tiny:2:9: error: condition of '?:' must be 'bool', got 'int'

@@ -1,0 +1,2 @@
+undeclared.tiny:1:9: error: undeclared variable 'b'
+undeclared.tiny:3:1: error: undeclared variable 'c'

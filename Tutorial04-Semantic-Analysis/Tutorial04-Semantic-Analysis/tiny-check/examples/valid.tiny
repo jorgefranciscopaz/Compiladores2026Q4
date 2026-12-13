@@ -1,0 +1,15 @@
+// A valid Tiny program: tiny-check prints "no errors".
+var limit = 10;
+var total = 0;
+var i = 1;
+while (true) {
+    if (i > limit) {
+        break;
+    }
+    var even = i - i / 2 * 2 == 0;
+    total = total + (even ? i : 0);
+    i = i + 1;
+}
+print total;
+var big = total > 20;
+print big ? total : -1;
