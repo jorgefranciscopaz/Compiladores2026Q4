@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include "Ast.hpp"
 #include "Diagnostics.hpp"
+#include <map>
 
 namespace tiny {
 
@@ -13,6 +14,15 @@ public:
 
     // Checks the whole program and reports every error to the Diagnostics.
     void checkProgram(const Program& program);
+
+    void warnUnused(const std::map<std::string, int>& uses){
+        for(const auto& [name, sym] : symbols_){
+            if(uses.find(name) == uses.end()){
+                diags_.warning(sym.declaredAt, "'" + name + "' is declared but never used");
+            }
+
+        }
+    }
 
     // Expressions: each visit() stores the type of the node in result_.
     void visit(const IntLiteral& e) override;

@@ -68,6 +68,7 @@ int main(int argc, char** argv) {
         Diagnostics diags;
         TypeChecker checker(diags);
         checker.checkProgram(*program);
+        checker.warnUnused(countUses(*program));
         diags.print(std::cerr, path);
 
         if (mode == "types") program->dump(std::cout, 0, true);
