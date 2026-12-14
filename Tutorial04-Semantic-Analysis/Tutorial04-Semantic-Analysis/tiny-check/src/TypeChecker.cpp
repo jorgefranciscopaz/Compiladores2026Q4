@@ -9,7 +9,7 @@ void TypeChecker::checkProgram(const Program& program) {
 
 Type TypeChecker::check(const Expr& e) {
     e.accept(*this);   // runs the visit() of e's real class; it sets result_
-    // TODO Step 2a: decorate the node with the type that was just computed.
+    e.type = result_;  // decorate the node with its type
     return result_;
 }
 
@@ -33,8 +33,13 @@ void TypeChecker::visit(const BoolLiteral&) {
 }
 
 void TypeChecker::visit([[maybe_unused]] const Ident& e) {
-    // TODO Step 2b: look the name up in symbols_.
-    todo("Step 2b: TypeChecker::visit(const Ident&)");
+    auto it = symbols_.find(e.name);
+    if(it == symbols_.end()){
+        diags_.error(e.loc(), "undeclared variable '" + e.name + "'");
+        result_ = Type::Error;
+        return;
+    }
+    result_ = it->second.type;
 }
 
 void TypeChecker::visit(const UnaryExpr& e) {
@@ -95,20 +100,53 @@ void TypeChecker::visit(const BinaryExpr& e) {
 }
 
 void TypeChecker::visit([[maybe_unused]] const CondExpr& e) {
-    // TODO Step 3: the typing rule T-COND.
-    todo("Step 3: TypeChecker::visit(const CondExpr&)");
+    bool condOk = requireBool(*e.cond, "'?:'");
+    Type thenType = check(*e.thenExpr);
+    Type elseType = check(*e.elseExpr);
+
+    if(thenType == Type::Error || elseType == Type::Error){
+        result_ = Type::Error;
+        return;
+    }
+
+    if(thenType != elseType){
+        diags_.error(e.elseExpr->loc(),
+        std::string("branches of '?:' have different types: '") + 
+            toString(thenType) + "' and '" + toString(elseType) + "'");
+        result_ = Type::Error;
+        return;
+    }
+
+    result_ = condOk ? thenType : Type::Error;
 }
 
 // statements
 
 void TypeChecker::visit([[maybe_unused]] const VarDecl& s) {
-    // TODO Step 2b: check the initializer, then declare the variable.
-    todo("Step 2b: TypeChecker::visit(const VarDecl&)");
+    Type t = check(*s.init);
+    auto it = symbols_.find(s.name);
+    if(it != symbols_.end()){
+        diags_.error(s.loc(), "'" + s.name + "' was already declared at " +
+            toString(it->second.declaredAt));
+            return;
+    }
+    symbols_[s.name] = Symbol{t, s.loc()};
 }
 
 void TypeChecker::visit([[maybe_unused]] const Assign& s) {
-    // TODO Step 2c: the typing rule T-ASSIGN.
-    todo("Step 2c: TypeChecker::visit(const Assign&)");
+    Type valueType = check(*s.value);
+    auto it = symbols_.find(s.name);
+    if(it == symbols_.end()){
+        diags_.error(s.loc(), "undeclared variable '" + s.name + "'");
+        return;
+    }
+
+    Type varType = it->second.type;
+
+    if(valueType != Type::Error && varType != Type::Error && valueType != varType){
+        diags_.error(s.loc(), std::string("cannot assign '") + toString(valueType) + 
+            "' to '" + s.name + "' of type '" + toString(varType) + "'");
+    }
 }
 
 void TypeChecker::visit(const Print& s) {
@@ -123,13 +161,15 @@ void TypeChecker::visit(const If& s) {
 
 void TypeChecker::visit(const While& s) {
     requireBool(*s.cond, "'while'");
-    // TODO Step 4: the body is inside one more loop.
+    ++loopDepth_;
     s.body->accept(*this);
+    --loopDepth_;
 }
 
 void TypeChecker::visit([[maybe_unused]] const Break& s) {
-    // TODO Step 4: 'break' is only valid inside a loop.
-    todo("Step 4: TypeChecker::visit(const Break&)");
+    if(loopDepth_ == 0){
+        diags_.error(s.loc(), "'break' outside of a loop");
+    }
 }
 
 void TypeChecker::visit(const Block& b) {
