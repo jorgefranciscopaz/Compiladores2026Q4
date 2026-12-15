@@ -18,354 +18,475 @@
 #include <vector>
 #include "SourceLocation.hpp"
 
-namespace minilang {
+namespace minilang
+{
 
-enum class TypeKind { Int, Bool, Void };
-enum class UnaryOp  { Neg, Not };
-enum class BinaryOp { Add, Sub, Mul, Div, Lt, Le, Gt, Ge, Eq, Ne, And, Or };
+    enum class TypeKind
+    {
+        Int,
+        Bool,
+        Void
+    };
+    enum class UnaryOp
+    {
+        Neg,
+        Not
+    };
+    enum class BinaryOp
+    {
+        Add,
+        Sub,
+        Mul,
+        Div,
+        Lt,
+        Le,
+        Gt,
+        Ge,
+        Eq,
+        Ne,
+        And,
+        Or
+    };
 
-enum class NodeKind {
-    // expressions
-    IntLiteral, BoolLiteral, IdentExpr, UnaryExpr, BinaryExpr, CallExpr,
-    // statements
-    VarDecl, Assign, CallStmt, Print, Read, If, While, For, Return, Block,
-    // declarations and root
-    FunctionDecl, Param, Program
-};
+    enum class NodeKind
+    {
+        // expressions
+        IntLiteral,
+        BoolLiteral,
+        IdentExpr,
+        UnaryExpr,
+        BinaryExpr,
+        CallExpr,
+        // statements
+        VarDecl,
+        Assign,
+        CallStmt,
+        Print,
+        Read,
+        If,
+        While,
+        For,
+        Return,
+        Block,
+        // declarations and root
+        FunctionDecl,
+        Param,
+        Program
+    };
 
-inline const char* toString(TypeKind t) {
-    switch (t) { case TypeKind::Int: return "int"; case TypeKind::Bool: return "bool"; case TypeKind::Void: return "void"; }
-    return "?";
-}
-inline const char* toString(UnaryOp op) { return op == UnaryOp::Neg ? "-" : "!"; }
-inline const char* toString(BinaryOp op) {
-    static const char* names[] = {"+", "-", "*", "/", "<", "<=", ">", ">=", "==", "!=", "&&", "||"};
-    return names[static_cast<int>(op)];
-}
-
-inline std::ostream& pad(std::ostream& os, int n) { return os << std::string(static_cast<std::size_t>(n), ' '); }
-
-// ---------------------------------------------------------------- base
-class Node {
-public:
-    virtual ~Node() = default;
-    Node(const Node&) = delete;
-    Node& operator=(const Node&) = delete;
-
-    NodeKind kind() const { return kind_; }
-    SourceLocation loc() const { return loc_; }
-
-    template <class T> bool is() const { return kind_ == T::Kind; }
-    template <class T> const T& as() const {
-        assert(is<T>());
-        return static_cast<const T&>(*this);
+    inline const char *toString(TypeKind t)
+    {
+        switch (t)
+        {
+        case TypeKind::Int:
+            return "int";
+        case TypeKind::Bool:
+            return "bool";
+        case TypeKind::Void:
+            return "void";
+        }
+        return "?";
+    }
+    inline const char *toString(UnaryOp op) { return op == UnaryOp::Neg ? "-" : "!"; }
+    inline const char *toString(BinaryOp op)
+    {
+        static const char *names[] = {"+", "-", "*", "/", "<", "<=", ">", ">=", "==", "!=", "&&", "||"};
+        return names[static_cast<int>(op)];
     }
 
-    virtual void dump(std::ostream& os, int indent) const = 0;   // virtual operation
+    inline std::ostream &pad(std::ostream &os, int n) { return os << std::string(static_cast<std::size_t>(n), ' '); }
 
-protected:
-    Node(NodeKind kind, SourceLocation loc) : kind_(kind), loc_(loc) {}
+    // ---------------------------------------------------------------- base
+    class Node
+    {
+    public:
+        virtual ~Node() = default;
+        Node(const Node &) = delete;
+        Node &operator=(const Node &) = delete;
 
-private:
-    const NodeKind kind_;
-    const SourceLocation loc_;
-};
+        NodeKind kind() const { return kind_; }
+        SourceLocation loc() const { return loc_; }
 
-class Expr : public Node { protected: using Node::Node; };
-class Stmt : public Node { protected: using Node::Node; };
-class Decl : public Node { protected: using Node::Node; };
+        template <class T>
+        bool is() const { return kind_ == T::Kind; }
+        template <class T>
+        const T &as() const
+        {
+            assert(is<T>());
+            return static_cast<const T &>(*this);
+        }
 
-using ExprPtr = std::unique_ptr<Expr>;
-using StmtPtr = std::unique_ptr<Stmt>;
-class Block;
-class Param;
-class CallExpr;
+        virtual void dump(std::ostream &os, int indent) const = 0; // virtual operation
 
-// ---------------------------------------------------------------- expressions
-class IntLiteral final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::IntLiteral;
-    const int value;
+    protected:
+        Node(NodeKind kind, SourceLocation loc) : kind_(kind), loc_(loc) {}
 
-    IntLiteral(SourceLocation loc, int value) : Expr(Kind, loc), value(value) {}
+    private:
+        const NodeKind kind_;
+        const SourceLocation loc_;
+    };
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Int " << value << '\n';
-    }
-};
+    class Expr : public Node
+    {
+    protected:
+        using Node::Node;
+    };
+    class Stmt : public Node
+    {
+    protected:
+        using Node::Node;
+    };
+    class Decl : public Node
+    {
+    protected:
+        using Node::Node;
+    };
 
-class BoolLiteral final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::BoolLiteral;
-    const bool value;
+    using ExprPtr = std::unique_ptr<Expr>;
+    using StmtPtr = std::unique_ptr<Stmt>;
+    class Block;
+    class Param;
+    class CallExpr;
 
-    BoolLiteral(SourceLocation loc, bool value) : Expr(Kind, loc), value(value) {}
+    // ---------------------------------------------------------------- expressions
+    class IntLiteral final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::IntLiteral;
+        const int value;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Bool " << (value ? "true" : "false") << '\n';
-    }
-};
+        IntLiteral(SourceLocation loc, int value) : Expr(Kind, loc), value(value) {}
 
-class IdentExpr final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::IdentExpr;
-    const std::string name;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Int " << value << '\n';
+        }
+    };
 
-    IdentExpr(SourceLocation loc, std::string name) : Expr(Kind, loc), name(std::move(name)) {}
+    class BoolLiteral final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::BoolLiteral;
+        const bool value;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Ident " << name << '\n';
-    }
-};
+        BoolLiteral(SourceLocation loc, bool value) : Expr(Kind, loc), value(value) {}
 
-class UnaryExpr final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::UnaryExpr;
-    const UnaryOp op;
-    const ExprPtr operand;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Bool " << (value ? "true" : "false") << '\n';
+        }
+    };
 
-    UnaryExpr(SourceLocation loc, UnaryOp op, ExprPtr operand)
-        : Expr(Kind, loc), op(op), operand(std::move(operand)) {}
+    class IdentExpr final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::IdentExpr;
+        const std::string name;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Unary " << toString(op) << '\n';
-        operand->dump(os, indent + 2);
-    }
-};
+        IdentExpr(SourceLocation loc, std::string name) : Expr(Kind, loc), name(std::move(name)) {}
 
-class BinaryExpr final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::BinaryExpr;
-    const BinaryOp op;
-    const ExprPtr left;
-    const ExprPtr right;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Ident " << name << '\n';
+        }
+    };
 
-    BinaryExpr(SourceLocation loc, BinaryOp op, ExprPtr left, ExprPtr right)
-        : Expr(Kind, loc), op(op), left(std::move(left)), right(std::move(right)) {}
+    class UnaryExpr final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::UnaryExpr;
+        const UnaryOp op;
+        const ExprPtr operand;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Binary " << toString(op) << '\n';
-        left->dump(os, indent + 2);
-        right->dump(os, indent + 2);
-    }
-};
+        UnaryExpr(SourceLocation loc, UnaryOp op, ExprPtr operand)
+            : Expr(Kind, loc), op(op), operand(std::move(operand)) {}
 
-class CallExpr final : public Expr {
-public:
-    static constexpr NodeKind Kind = NodeKind::CallExpr;
-    const std::string callee;
-    const std::vector<ExprPtr> args;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Unary " << toString(op) << '\n';
+            operand->dump(os, indent + 2);
+        }
+    };
 
-    CallExpr(SourceLocation loc, std::string callee, std::vector<ExprPtr> args)
-        : Expr(Kind, loc), callee(std::move(callee)), args(std::move(args)) {}
+    class BinaryExpr final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::BinaryExpr;
+        const BinaryOp op;
+        const ExprPtr left;
+        const ExprPtr right;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Call " << callee << '\n';
-        for (const auto& a : args) a->dump(os, indent + 2);
-    }
-};
+        BinaryExpr(SourceLocation loc, BinaryOp op, ExprPtr left, ExprPtr right)
+            : Expr(Kind, loc), op(op), left(std::move(left)), right(std::move(right)) {}
 
-// ---------------------------------------------------------------- statements
-class VarDecl final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::VarDecl;
-    const TypeKind type;
-    const std::string name;
-    const ExprPtr init;                 // nullptr if there is no initializer
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Binary " << toString(op) << '\n';
+            left->dump(os, indent + 2);
+            right->dump(os, indent + 2);
+        }
+    };
 
-    VarDecl(SourceLocation loc, TypeKind type, std::string name, ExprPtr init)
-        : Stmt(Kind, loc), type(type), name(std::move(name)), init(std::move(init)) {}
+    class CallExpr final : public Expr
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::CallExpr;
+        const std::string callee;
+        const std::vector<ExprPtr> args;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "VarDecl " << toString(type) << ' ' << name << '\n';
-        if (init) init->dump(os, indent + 2);
-    }
-};
+        CallExpr(SourceLocation loc, std::string callee, std::vector<ExprPtr> args)
+            : Expr(Kind, loc), callee(std::move(callee)), args(std::move(args)) {}
 
-class Assign final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::Assign;
-    const std::string name;
-    const ExprPtr value;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Call " << callee << '\n';
+            for (const auto &a : args)
+                a->dump(os, indent + 2);
+        }
+    };
 
-    Assign(SourceLocation loc, std::string name, ExprPtr value)
-        : Stmt(Kind, loc), name(std::move(name)), value(std::move(value)) {}
+    // ---------------------------------------------------------------- statements
+    class VarDecl final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::VarDecl;
+        const TypeKind type;
+        const std::string name;
+        const ExprPtr init; // nullptr if there is no initializer
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Assign " << name << '\n';
-        value->dump(os, indent + 2);
-    }
-};
+        VarDecl(SourceLocation loc, TypeKind type, std::string name, ExprPtr init)
+            : Stmt(Kind, loc), type(type), name(std::move(name)), init(std::move(init)) {}
 
-class CallStmt final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::CallStmt;
-    const std::unique_ptr<CallExpr> call;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "VarDecl " << toString(type) << ' ' << name << '\n';
+            if (init)
+                init->dump(os, indent + 2);
+        }
+    };
 
-    CallStmt(SourceLocation loc, std::unique_ptr<CallExpr> call)
-        : Stmt(Kind, loc), call(std::move(call)) {}
+    class Assign final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Assign;
+        const std::string name;
+        const ExprPtr value;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "CallStmt\n";
-        call->dump(os, indent + 2);
-    }
-};
+        Assign(SourceLocation loc, std::string name, ExprPtr value)
+            : Stmt(Kind, loc), name(std::move(name)), value(std::move(value)) {}
 
-class Print final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::Print;
-    const ExprPtr expr;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Assign " << name << '\n';
+            value->dump(os, indent + 2);
+        }
+    };
 
-    Print(SourceLocation loc, ExprPtr expr) : Stmt(Kind, loc), expr(std::move(expr)) {}
+    class CallStmt final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::CallStmt;
+        const std::unique_ptr<CallExpr> call;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Print\n";
-        expr->dump(os, indent + 2);
-    }
-};
+        CallStmt(SourceLocation loc, std::unique_ptr<CallExpr> call)
+            : Stmt(Kind, loc), call(std::move(call)) {}
 
-class Read final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::Read;
-    const std::string name;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "CallStmt\n";
+            call->dump(os, indent + 2);
+        }
+    };
 
-    Read(SourceLocation loc, std::string name) : Stmt(Kind, loc), name(std::move(name)) {}
+    class Print final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Print;
+        const ExprPtr expr;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Read " << name << '\n';
-    }
-};
+        Print(SourceLocation loc, ExprPtr expr) : Stmt(Kind, loc), expr(std::move(expr)) {}
 
-class Block final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::Block;
-    const std::vector<StmtPtr> stmts;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Print\n";
+            expr->dump(os, indent + 2);
+        }
+    };
 
-    Block(SourceLocation loc, std::vector<StmtPtr> stmts)
-        : Stmt(Kind, loc), stmts(std::move(stmts)) {}
+    class Read final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Read;
+        const std::string name;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Block\n";
-        for (const auto& s : stmts) s->dump(os, indent + 2);
-    }
-};
+        Read(SourceLocation loc, std::string name) : Stmt(Kind, loc), name(std::move(name)) {}
 
-class If final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::If;
-    const ExprPtr cond;
-    const std::unique_ptr<Block> thenBlock;
-    const StmtPtr elseBranch;           // Block, nested If or nullptr
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Read " << name << '\n';
+        }
+    };
 
-    If(SourceLocation loc, ExprPtr cond, std::unique_ptr<Block> thenBlock, StmtPtr elseBranch)
-        : Stmt(Kind, loc), cond(std::move(cond)), thenBlock(std::move(thenBlock)),
-          elseBranch(std::move(elseBranch)) {}
+    class Block final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Block;
+        const std::vector<StmtPtr> stmts;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "If\n";
-        cond->dump(os, indent + 2);
-        thenBlock->dump(os, indent + 2);
-        if (elseBranch) elseBranch->dump(os, indent + 2);
-    }
-};
+        Block(SourceLocation loc, std::vector<StmtPtr> stmts)
+            : Stmt(Kind, loc), stmts(std::move(stmts)) {}
 
-class While final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::While;
-    const ExprPtr cond;
-    const std::unique_ptr<Block> body;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Block\n";
+            for (const auto &s : stmts)
+                s->dump(os, indent + 2);
+        }
+    };
 
-    While(SourceLocation loc, ExprPtr cond, std::unique_ptr<Block> body)
-        : Stmt(Kind, loc), cond(std::move(cond)), body(std::move(body)) {}
+    class If final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::If;
+        const ExprPtr cond;
+        const std::unique_ptr<Block> thenBlock;
+        const StmtPtr elseBranch; // Block, nested If or nullptr
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "While\n";
-        cond->dump(os, indent + 2);
-        body->dump(os, indent + 2);
-    }
-};
+        If(SourceLocation loc, ExprPtr cond, std::unique_ptr<Block> thenBlock, StmtPtr elseBranch)
+            : Stmt(Kind, loc), cond(std::move(cond)), thenBlock(std::move(thenBlock)),
+              elseBranch(std::move(elseBranch)) {}
 
-class For final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::For;
-    const StmtPtr init;                 // VarDecl, Assign or nullptr
-    const ExprPtr cond;                 // nullptr = always true
-    const StmtPtr update;               // Assign or nullptr
-    const std::unique_ptr<Block> body;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "If\n";
+            cond->dump(os, indent + 2);
+            thenBlock->dump(os, indent + 2);
+            if (elseBranch)
+                elseBranch->dump(os, indent + 2);
+        }
+    };
 
-    For(SourceLocation loc, StmtPtr init, ExprPtr cond, StmtPtr update, std::unique_ptr<Block> body)
-        : Stmt(Kind, loc), init(std::move(init)), cond(std::move(cond)),
-          update(std::move(update)), body(std::move(body)) {}
+    class While final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::While;
+        const ExprPtr cond;
+        const std::unique_ptr<Block> body;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "For\n";
-        if (init)   init->dump(os, indent + 2);   else pad(os, indent + 2) << "<none>\n";
-        if (cond)   cond->dump(os, indent + 2);   else pad(os, indent + 2) << "<none>\n";
-        if (update) update->dump(os, indent + 2); else pad(os, indent + 2) << "<none>\n";
-        body->dump(os, indent + 2);
-    }
-};
+        While(SourceLocation loc, ExprPtr cond, std::unique_ptr<Block> body)
+            : Stmt(Kind, loc), cond(std::move(cond)), body(std::move(body)) {}
 
-class Return final : public Stmt {
-public:
-    static constexpr NodeKind Kind = NodeKind::Return;
-    const ExprPtr value;                // nullptr in `return;`
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "While\n";
+            cond->dump(os, indent + 2);
+            body->dump(os, indent + 2);
+        }
+    };
 
-    Return(SourceLocation loc, ExprPtr value) : Stmt(Kind, loc), value(std::move(value)) {}
+    class For final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::For;
+        const StmtPtr init;   // VarDecl, Assign or nullptr
+        const ExprPtr cond;   // nullptr = always true
+        const StmtPtr update; // Assign or nullptr
+        const std::unique_ptr<Block> body;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Return\n";
-        if (value) value->dump(os, indent + 2);
-    }
-};
+        For(SourceLocation loc, StmtPtr init, ExprPtr cond, StmtPtr update, std::unique_ptr<Block> body)
+            : Stmt(Kind, loc), init(std::move(init)), cond(std::move(cond)),
+              update(std::move(update)), body(std::move(body)) {}
 
-// ---------------------------------------------------------------- declarations and root
-class Param final : public Decl {
-public:
-    static constexpr NodeKind Kind = NodeKind::Param;
-    const TypeKind type;
-    const std::string name;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "For\n";
+            if (init)
+                init->dump(os, indent + 2);
+            else
+                pad(os, indent + 2) << "<none>\n";
+            if (cond)
+                cond->dump(os, indent + 2);
+            else
+                pad(os, indent + 2) << "<none>\n";
+            if (update)
+                update->dump(os, indent + 2);
+            else
+                pad(os, indent + 2) << "<none>\n";
+            body->dump(os, indent + 2);
+        }
+    };
 
-    Param(SourceLocation loc, TypeKind type, std::string name)
-        : Decl(Kind, loc), type(type), name(std::move(name)) {}
+    class Return final : public Stmt
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Return;
+        const ExprPtr value; // nullptr in `return;`
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Param " << toString(type) << ' ' << name << '\n';
-    }
-};
+        Return(SourceLocation loc, ExprPtr value) : Stmt(Kind, loc), value(std::move(value)) {}
 
-class FunctionDecl final : public Decl {
-public:
-    static constexpr NodeKind Kind = NodeKind::FunctionDecl;
-    const TypeKind returnType;
-    const std::string name;
-    const std::vector<std::unique_ptr<Param>> params;
-    const std::unique_ptr<Block> body;
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Return\n";
+            if (value)
+                value->dump(os, indent + 2);
+        }
+    };
 
-    FunctionDecl(SourceLocation loc, TypeKind returnType, std::string name,
-                 std::vector<std::unique_ptr<Param>> params, std::unique_ptr<Block> body)
-        : Decl(Kind, loc), returnType(returnType), name(std::move(name)),
-          params(std::move(params)), body(std::move(body)) {}
+    // ---------------------------------------------------------------- declarations and root
+    class Param final : public Decl
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Param;
+        const TypeKind type;
+        const std::string name;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Func " << toString(returnType) << ' ' << name << '\n';
-        for (const auto& p : params) p->dump(os, indent + 2);
-        body->dump(os, indent + 2);
-    }
-};
+        Param(SourceLocation loc, TypeKind type, std::string name)
+            : Decl(Kind, loc), type(type), name(std::move(name)) {}
 
-class Program final : public Node {
-public:
-    static constexpr NodeKind Kind = NodeKind::Program;
-    const std::vector<std::unique_ptr<Node>> items;   // FunctionDecl or Stmt
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Param " << toString(type) << ' ' << name << '\n';
+        }
+    };
 
-    Program(SourceLocation loc, std::vector<std::unique_ptr<Node>> items)
-        : Node(Kind, loc), items(std::move(items)) {}
+    class FunctionDecl final : public Decl
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::FunctionDecl;
+        const TypeKind returnType;
+        const std::string name;
+        const std::vector<std::unique_ptr<Param>> params;
+        const std::unique_ptr<Block> body;
 
-    void dump(std::ostream& os, int indent) const override {
-        pad(os, indent) << "Program\n";
-        for (const auto& it : items) it->dump(os, indent + 2);
-    }
-};
+        FunctionDecl(SourceLocation loc, TypeKind returnType, std::string name,
+                     std::vector<std::unique_ptr<Param>> params, std::unique_ptr<Block> body)
+            : Decl(Kind, loc), returnType(returnType), name(std::move(name)),
+              params(std::move(params)), body(std::move(body)) {}
+
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Func " << toString(returnType) << ' ' << name << '\n';
+            for (const auto &p : params)
+                p->dump(os, indent + 2);
+            body->dump(os, indent + 2);
+        }
+    };
+
+    class Program final : public Node
+    {
+    public:
+        static constexpr NodeKind Kind = NodeKind::Program;
+        const std::vector<std::unique_ptr<Node>> items; // FunctionDecl or Stmt
+
+        Program(SourceLocation loc, std::vector<std::unique_ptr<Node>> items)
+            : Node(Kind, loc), items(std::move(items)) {}
+
+        void dump(std::ostream &os, int indent) const override
+        {
+            pad(os, indent) << "Program\n";
+            for (const auto &it : items)
+                it->dump(os, indent + 2);
+        }
+    };
 
 } // namespace minilang
