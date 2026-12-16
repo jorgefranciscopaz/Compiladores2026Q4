@@ -1,34 +1,41 @@
 #include "Parser.hpp"
 #include "Diagnostic.hpp"
 
-namespace minilang {
+namespace minilang
+{
 
-//ifStmt      → "if" "(" expr ")" block [ "else" ( ifStmt | block ) ]
-StmtPtr Parser::ifStmt() {
-    SourceLocation loc = expect(Tok::KwIf, "'if'").loc;
-    expect(Tok::LParen, "'('");
-    ExprPtr cond = expr();
-    expect(Tok::RParen, "')'");
-    auto thenBlock = block();
-    StmtPtr elseBranch = nullptr;
-    if (accept(Tok::KwElse)) {
-        if (tok_.kind == Tok::KwIf) elseBranch = ifStmt();
-        else elseBranch = block();
+    // ifStmt      → "if" "(" expr ")" block [ "else" ( ifStmt | block ) ]
+    StmtPtr Parser::ifStmt()
+    {
+        SourceLocation loc = expect(Tok::KwIf, "'if'").loc;
+        expect(Tok::LParen, "'('");
+        ExprPtr cond = expr();
+        expect(Tok::RParen, "')'");
+        auto thenBlock = block();
+        StmtPtr elseBranch = nullptr;
+        if (accept(Tok::KwElse))
+        {
+            if (tok_.kind == Tok::KwIf)
+                elseBranch = ifStmt();
+            else
+                elseBranch = block();
+        }
+        return std::make_unique<If>(loc, std::move(cond), std::move(thenBlock), std::move(elseBranch));
     }
-    return std::make_unique<If>(loc, std::move(cond), std::move(thenBlock), std::move(elseBranch));
-}
 
-//additive    → term ( ( "+" | "-" ) term )*
-ExprPtr Parser::additive() {
-    SourceLocation loc = tok_.loc;
-    ExprPtr lhs = term();
-    while (tok_.kind == Tok::Plus || tok_.kind == Tok::Minus){
-        BinaryOp op = tok_.kind == Tok::Plus ? BinaryOp::Add : BinaryOp::Sub;
-        next();
-        ExprPtr rhs = term();
-        lhs = std::make_unique<BinaryExpr>(loc, op, std::move(lhs), std::move(rhs));
+    // additive    → term ( ( "+" | "-" ) term )*
+    ExprPtr Parser::additive()
+    {
+        SourceLocation loc = tok_.loc;
+        ExprPtr lhs = term();
+        while (tok_.kind == Tok::Plus || tok_.kind == Tok::Minus)
+        {
+            BinaryOp op = tok_.kind == Tok::Plus ? BinaryOp::Add : BinaryOp::Sub;
+            next();
+            ExprPtr rhs = term();
+            lhs = std::make_unique<BinaryExpr>(loc, op, std::move(lhs), std::move(rhs));
+        }
+        return lhs;
     }
-    return lhs;
-}
 
 } // namespace minilang
